@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fretwise</title>
+<meta name="claude:search" content="A beginner guitar teacher app with a step-by-step lesson path, tappable chord diagrams that strum the chord aloud, a one-minute chord-change trainer, strumming patterns, a tuner with reference tones and a metronome. Dark sunburst-brown look with amber accents and a bottom tab bar, like a guitar learning app.">
+<meta name="theme-color" content="#21140d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, patient teacher; short steps, big targets
+   IDEA: an acoustic guitar — sunburst top, bone nut, steel strings
+   PICTURE: chord boxes drawn like a fretboard; each one plays
+   COLOUR and TYPE: tobacco brown ground, amber sunburst accent, steel-blue support; Archivo + Inter
+   LAYOUT: phone-first single column, sticky bottom tab bar, cards in a 2-col grid on wide */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#21140d);--card:light-dark(#fff,#2d1c12);--line:light-dark(#e6ddd0,#4a3223);--ink:light-dark(#1e1410,#f4eee6);--mute:light-dark(#6d5a4b,#bfa894);--amb:light-dark(#b8640f,#f0a842);--amb2:light-dark(#fde7c4,#4a2e14);--steel:light-dark(#2f5f93,#8fb6e0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.pri{background:var(--amb);color:#1e1206;border-color:transparent;font-weight:600}
+.wrap{max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 24px}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.sub{color:var(--mute);margin:6px 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.brand{display:flex;gap:10px;align-items:center;font-family:Archivo;font-weight:800;font-size:22px}
+.prog{flex:1;max-width:220px}.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--amb);width:0;transition:width .4s}
+.prog small{color:var(--mute);font-size:13px}
+</style>
+<header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="19" r="10" fill="var(--amb)"/><circle cx="13" cy="19" r="3.4" fill="var(--bg)"/><rect x="19" y="3" width="4" height="15" rx="1.5" transform="rotate(35 21 10)" fill="var(--ink)"/></svg>Fretwise</div>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><small id="ptxt">0 of 12 lessons</small></div>
+</header>
+
+<!-- LEARN -->
+<style>
+.hero{background:linear-gradient(135deg,var(--amb2),transparent 70%),var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:18px}
+.hero h1{font-size:clamp(28px,6vw,40px)}
+.lessons{display:grid;gap:10px}
+.les{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;min-height:64px;width:100%}
+.num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--amb2);color:var(--ink)}
+.les.done .num{background:var(--amb);color:#1e1206}
+.les b{display:block;font-weight:600}.les span{color:var(--mute);font-size:14px}
+.det{margin-top:10px}.det h2{font-size:28px;margin:8px 0 4px}
+.det ol{padding-left:22px}.det li{margin:8px 0}
+.tip{border-left:4px solid var(--amb);padding:8px 12px;background:var(--amb2);border-radius:0 10px 10px 0;margin:14px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+</style>
+<section class="view on" id="v-learn">
+  <div id="learnList">
+    <div class="hero">
+      <h1 id="heroT">Your next lesson</h1>
+      <p class="sub" id="heroS" style="margin-bottom:14px"></p>
+      <button class="pri" id="heroB">Start lesson</button>
+    </div>
+    <h3 style="margin:0 0 10px">The path</h3>
+    <div class="lessons" id="lessons"></div>
+    <p class="sub" style="margin-top:18px;font-size:14px">Aim for 15–20 minutes a day. Short and often beats long and rare — your fingertips need time to toughen up.</p>
+  </div>
+  <div id="learnDet" hidden></div>
+</section>
+
+<!-- CHORDS -->
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ch{display:flex;flex-direction:column;align-items:center;padding:12px 8px;gap:4px;height:auto}
+.ch h3{font-size:22px}.ch small{color:var(--mute);font-size:13px}
+.ch svg{width:100%;max-width:140px;height:auto}
+.ch.play{border-color:var(--amb);box-shadow:0 0 0 2px var(--amb)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="view" id="v-chords">
+  <h1 style="font-size:32px">Chords</h1>
+  <p class="sub">Tap a chord to hear it. Dots show where fingers go: 1 index, 2 middle, 3 ring, 4 pinky. ○ play open, × don't play.</p>
+  <div class="seg" id="chFilter"></div>
+  <div class="grid" id="chGrid"></div>
+</section>
+
+<!-- TRAIN -->
+<style>
+.big{font-family:Archivo;font-weight:800;font-size:clamp(56px,16vw,96px);line-height:1;text-align:center}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+.tapzone{width:100%;min-height:120px;font-size:20px;font-weight:600;border-radius:20px;margin-top:12px}
+.pat{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:14px 0}
+.pat div{text-align:center;padding:10px 0;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-family:Archivo}
+.pat div small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pat div.now{background:var(--amb);color:#1e1206;border-color:var(--amb)}
+.pat div.rest{color:var(--mute)}
+.stack2{display:grid;gap:16px}
+</style>
+<section class="view" id="v-train">
+  <h1 style="font-size:32px">Practice</h1>
+  <p class="sub">Two drills that make the biggest difference for beginners.</p>
+  <div class="stack2">
+    <div class="card">
+      <h3>One-minute changes</h3>
+      <p class="sub" style="margin-bottom:0">Strum chord A, then B, then A… for 60 seconds. Tap the big button each time you land a clean change. Beat your best score.</p>
+      <div class="pair"><select id="cA"></select><span>⇄</span><select id="cB"></select></div>
+      <div class="big" id="omTime">60</div>
+      <p style="text-align:center;margin:4px 0" id="omInfo">Best: –</p>
+      <button class="pri tapzone" id="omBtn">Start</button>
+    </div>
+    <div class="card">
+      <h3>Strumming patterns</h3>
+      <div class="seg" id="patSel" style="margin-top:12px"></div>
+      <div class="pat" id="patGrid"></div>
+      <div class="row"><label for="patBpm">Tempo <b id="patBpmV">70</b></label><input type="range" id="patBpm" min="40" max="140" value="70" style="flex:1"><button class="pri" id="patGo">Play along</button></div>
+      <p class="sub" id="patNote" style="margin:12px 0 0"></p>
+    </div>
+  </div>
+</section>
+
+<!-- TUNE -->
+<style>
+.strs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0}
+.str{height:auto;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.str b{font-family:Archivo;font-size:24px}.str small{color:var(--mute);font-size:13px}
+.str.on{background:var(--amb);color:#1e1206;border-color:var(--amb)}.str.on small{color:#1e1206}
+.meter{position:relative;height:70px;margin:14px 0;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mute)}
+.needle{position:absolute;top:8px;bottom:8px;width:6px;border-radius:3px;left:calc(50% - 3px);background:var(--steel);transition:left .12s}
+.needle.ok{background:#3aa66a}
+</style>
+<section class="view" id="v-tune">
+  <h1 style="font-size:32px">Tuner</h1>
+  <p class="sub">Standard tuning, thickest to thinnest string: E A D G B E. Tap a string to hear its note, then turn the peg until your string matches — the wobble disappears when you're in tune.</p>
+  <div class="strs" id="strs"></div>
+  <div class="card">
+    <h3>Microphone tuner</h3>
+    <div class="meter"><div class="needle" id="needle"></div></div>
+    <div class="row" style="justify-content:space-between"><span id="tnRead">Not listening</span><button id="micBtn">Use microphone</button></div>
+    <p class="sub" id="micMsg" style="margin:10px 0 0;font-size:14px"></p>
+  </div>
+</section>
+
+<!-- METRONOME -->
+<style>
+.dots{display:flex;justify-content:center;gap:14px;margin:20px 0}
+.dots i{width:22px;height:22px;border-radius:50%;background:var(--line);transition:transform .08s}
+.dots i.hit{background:var(--amb);transform:scale(1.3)}.dots i.hit.one{background:var(--steel)}
+</style>
+<section class="view" id="v-beat">
+  <h1 style="font-size:32px">Metronome</h1>
+  <p class="sub">Play slowly and in time before you play fast. Raise the tempo by 5 only when a pattern feels easy.</p>
+  <div class="card">
+    <div class="big"><span id="mBpm">80</span><small style="font-size:18px;font-weight:500;color:var(--mute)"> bpm</small></div>
+    <div class="dots" id="mDots"></div>
+    <input type="range" id="mRange" min="40" max="200" value="80" style="width:100%" aria-label="Tempo">
+    <div class="row" style="margin-top:12px;justify-content:center">
+      <button id="mMinus">−5</button><button id="mPlus">+5</button>
+      <select id="mSig" style="width:auto"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select>
+      <button id="mTap">Tap tempo</button><button class="pri" id="mGo">Start</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;border-radius:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--mute);padding:0}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--amb);font-weight:600}
+</style>
+<nav id="nav">
+  <button data-v="learn" class="on"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2"/><path d="M8 7h6"/></svg>Learn</button>
+  <button data-v="chords"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 8h14M5 13h14M10 3v18M14 3v18"/></svg>Chords</button>
+  <button data-v="train"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Practice</button>
+  <button data-v="tune"><svg viewBox="0 0 24 24"><path d="M4 18a10 10 0 0 1 16 0"/><path d="M12 18l4-7"/></svg>Tune</button>
+  <button data-v="beat"><svg viewBox="0 0 24 24"><path d="M8 21h8l-3-18h-2z"/><path d="M12 14l5-6"/></svg>Beat</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('fw.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('fw.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- data ---------- */
+// frets low E -> high e ; -1 muted ; fingers 0 = none
+const CH={
+ Em:{f:[0,2,2,0,0,0],g:[0,2,3,0,0,0],lv:1,n:'E minor'},
+ E:{f:[0,2,2,1,0,0],g:[0,2,3,1,0,0],lv:1,n:'E major'},
+ Am:{f:[-1,0,2,2,1,0],g:[0,0,2,3,1,0],lv:1,n:'A minor'},
+ A:{f:[-1,0,2,2,2,0],g:[0,0,1,2,3,0],lv:1,n:'A major'},
+ D:{f:[-1,-1,0,2,3,2],g:[0,0,0,1,3,2],lv:1,n:'D major'},
+ G:{f:[3,2,0,0,0,3],g:[2,1,0,0,0,3],lv:2,n:'G major'},
+ C:{f:[-1,3,2,0,1,0],g:[0,3,2,0,1,0],lv:2,n:'C major'},
+ Dm:{f:[-1,-1,0,2,3,1],g:[0,0,0,2,3,1],lv:2,n:'D minor'},
+ E7:{f:[0,2,0,1,0,0],g:[0,2,0,1,0,0],lv:3,n:'E seven'},
+ A7:{f:[-1,0,2,0,2,0],g:[0,0,2,0,3,0],lv:3,n:'A seven'},
+ D7:{f:[-1,-1,0,2,1,2],g:[0,0,0,2,1,3],lv:3,n:'D seven'},
+ Fmaj7:{f:[-1,-1,3,2,1,0],g:[0,0,3,2,1,0],lv:3,n:'Easy F'}
+};
+const OPEN=[40,45,50,55,59,64],SNAME=['E','A','D','G','B','E'];
+const PATS=[
+ {n:'Downs',p:'D-D-D-D-',t:'Four down-strums per bar, one on each beat. Count "1, 2, 3, 4". Keep your wrist loose.'},
+ {n:'Eighths',p:'DUDUDUDU',t:'Down on the numbers, up on the "ands". Your hand never stops moving — it\'s a pendulum.'},
+ {n:'Folk',p:'D-DU-UDU',t:'The classic campfire strum: Down, Down-Up, Up-Down-Up. Keep the hand moving on the gaps, just miss the strings.'},
+ {n:'Waltz',p:'D-DUDU',t:'Three beats per bar (3/4). Heavier first down-strum. Great for slow songs.'}
+];
+const L=[
+ {t:'Meet your guitar',s:'Parts, posture and the pick',steps:['Learn the names: headstock and tuning pegs at the top, then the nut, neck, frets, body, sound hole and bridge.','Strings are numbered 6 to 1: string 6 is the thickest (low E), string 1 the thinnest (high E).','Sit with the guitar\'s waist on your right thigh (left thigh if left-handed). Keep the neck angled slightly upward.','Hold the pick between the pad of your thumb and the side of your index finger, with only a few millimetres showing.','Let your strumming forearm rest on the top edge of the body, so your hand hangs over the sound hole.'],tip:'Relaxed shoulders. If anything aches, stop and reset — tension is the enemy of good playing.'},
+ {t:'Tune up',s:'Every session starts here',go:'tune',steps:['Open the Tune tab.','Tap a string button to hear the target note, then pluck the same string on your guitar.','If your note sounds lower, tighten the peg slowly; if higher, loosen it. Small turns.','Go thick to thin: E A D G B E. Then check them all once more — tuning one string slightly affects the others.'],tip:'Memory hook: "Eddie Ate Dynamite, Good Bye Eddie".'},
+ {t:'Fretting a clean note',s:'Fingertips, not pads',steps:['Put your left thumb behind the neck, roughly behind your middle finger.','Press string 1 at fret 3 with the very tip of your ring finger, just behind the fret wire (not on top of it).','Pluck it. Buzz means move closer to the fret or press a little harder. Dead sound means another finger is touching the string.','Repeat with each finger on each string. Curve the fingers like you\'re holding a ball.'],tip:'Sore fingertips are normal for 2–3 weeks. Short daily sessions build calluses fastest.'},
+ {t:'Reading chord diagrams',s:'How to read a chord box',go:'chords',steps:['A chord box is the neck standing upright: vertical lines are strings (thick E on the left), horizontal lines are frets.','Numbered dots tell you which finger goes where: 1 index, 2 middle, 3 ring, 4 pinky.','○ above a string means play it open; × means don\'t play it.','Open the Chords tab and tap a few to hear what they should sound like.']},
+ {t:'Your first chord: E minor',s:'Two fingers, all six strings',chords:['Em'],steps:['Middle finger on string 5, fret 2. Ring finger on string 4, fret 2.','Strum all six strings slowly from thick to thin.','Pluck each string one at a time and listen for buzzes or muted notes. Fix one string at a time.','Take your fingers off, shake your hand, put them back. Do this 10 times — speed of placing matters more than holding.'],tip:'Em is the easiest chord on the guitar — use it to warm up every day.'},
+ {t:'Strumming in time',s:'Downs, then down-ups',go:'train',pats:[0,1],steps:['Hold Em. Start the metronome at 60 bpm.','Strum down once on every click, for two minutes.','Now switch to the Eighths pattern: down on the click, up between clicks.','Keep the strumming hand moving even when you mess up a chord — rhythm first, perfection later.']},
+ {t:'A minor and E major',s:'Same shape, new home',chords:['Am','E'],steps:['E major is Em plus your index finger on string 3, fret 1.','Am is the same shape moved over one string: index on string 2 fret 1, middle on string 4 fret 2, ring on string 3 fret 2. Don\'t play string 6.','Switch E ↔ Am — notice your fingers keep the same shape and just shift across.','Do a one-minute changes drill: E ⇄ Am. Write down your score.'],tip:'Move all fingers together as one shape, rather than placing them one by one.'},
+ {t:'D and A major',s:'The bright chords',chords:['D','A'],steps:['D: index string 3 fret 2, middle string 1 fret 2, ring string 2 fret 3. Strum only the four thinnest strings.','A: index, middle and ring all in fret 2 on strings 4, 3 and 2. If they feel cramped, angle the fingers slightly.','Practise D ⇄ A changes for one minute each day this week.'],tip:'With D, keep your ring finger arched so it doesn\'t touch string 1.'},
+ {t:'G and C',s:'The big stretch',chords:['G','C'],steps:['G: middle string 6 fret 3, index string 5 fret 2, ring string 1 fret 3.','C: ring string 5 fret 3, middle string 4 fret 2, index string 2 fret 1. Don\'t play string 6.','These are harder. Slow is fine. Do one-minute changes G ⇄ C and C ⇄ Am.'],tip:'Most beginners get 10–15 changes a minute on day one and 40+ after a couple of weeks.'},
+ {t:'Your first song',s:'G – C – D – Em loop',chords:['G','C','D','Em'],pats:[2],go:'train',steps:['Play each chord for 4 down-strums: G, C, D, Em, then repeat.','This progression powers countless pop and folk songs — once it flows, you can play along with a lot of music.','When it\'s steady, switch to the Folk strumming pattern at a slow tempo.','Can\'t change in time? Strum the last beat before a change as open strings while you move — pros do it too.']},
+ {t:'Minors and sevens',s:'Dm, E7, A7, D7',chords:['Dm','E7','A7','D7'],steps:['Learn Dm by comparing it with D: only the string-1 note moves, from fret 2 to fret 1.','Seven chords sound bluesy. Try A7 – D7 – E7 for a 12-bar blues feel.','Pick two new chords a day and do one-minute changes with them.']},
+ {t:'Easy F and beyond',s:'Getting ready for barre chords',chords:['Fmaj7','C'],steps:['Fmaj7 is a gentle stepping-stone toward the full F barre chord. Play only the four thinnest strings.','Practise C ⇄ Fmaj7 — they share a lot of shape, so the change is quick.','You now know 12 chords — enough for hundreds of songs. Next steps: full F barre, fingerpicking, and learning songs you love.'],tip:'Keep a short list of songs you want to play. Look up their chords and practise the changes they use.'}
+];
+
+/* ---------- audio ---------- */
+let ac=null;const bufs={};
+function ctx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;ac=new A()}if(ac.state==='suspended')ac.resume();return ac}
+function pluckBuf(m){if(bufs[m])return bufs[m];const c=ctx(),sr=c.sampleRate,f=440*2**((m-69)/12),N=Math.round(sr/f),len=Math.floor(sr*2.2),b=c.createBuffer(1,len,sr),d=b.getChannelData(0),r=new Float32Array(N);for(let i=0;i<N;i++)r[i]=Math.random()*2-1;let p=0,prev=0;for(let i=0;i<len;i++){const v=r[p];const nv=.996*(v+prev)/2;prev=v;r[p]=nv;d[i]=v*.5;p=(p+1)%N}return bufs[m]=b}
+function pluck(m,t=0,vol=.6){try{const c=ctx(),s=c.createBufferSource(),g=c.createGain();s.buffer=pluckBuf(m);g.gain.value=vol;s.connect(g).connect(c.destination);s.start(c.currentTime+t)}catch(e){}}
+function strum(name,up=false,t=0){const fr=CH[name].f;const idx=[0,1,2,3,4,5].filter(i=>fr[i]>=0);(up?idx.reverse():idx).forEach((i,k)=>pluck(OPEN[i]+fr[i],t+k*.028,up?.35:.5))}
+function click(t,accent){const c=ctx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=accent?1500:1000;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.06)}
+
+/* ---------- chord diagram ---------- */
+function diagram(name){const {f,g}=CH[name];const W=120,H=150,x0=18,dx=(W-36)/5,y0=28,dy=26;const top=Math.max(...f.filter(v=>v>0),1)>4?Math.min(...f.filter(v=>v>0)):1;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CH[name].n} chord diagram">`;
+ s+=top===1?`<rect x="${x0-1}" y="${y0-4}" width="${dx*5+2}" height="5" fill="var(--ink)"/>`:`<text x="2" y="${y0+dy*.6}" font-size="11" fill="var(--mute)">${top}fr</text>`;
+ for(let i=0;i<5;i++)s+=`<line x1="${x0}" x2="${x0+dx*5}" y1="${y0+dy*(i+1)}" y2="${y0+dy*(i+1)}" stroke="var(--mute)" stroke-width="1.2"/>`;
+ for(let i=0;i<6;i++){const x=x0+dx*i;s+=`<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0+dy*5}" stroke="var(--ink)" stroke-width="${1.8-i*.2}"/>`;
+  if(f[i]<0)s+=`<text x="${x}" y="${y0-9}" text-anchor="middle" font-size="13" fill="var(--mute)">×</text>`;
+  else if(f[i]===0)s+=`<circle cx="${x}" cy="${y0-13}" r="4.5" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`;
+  else{const y=y0+dy*(f[i]-top+.5);s+=`<circle cx="${x}" cy="${y}" r="9" fill="var(--amb)"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e1206">${g[i]||''}</text>`}}
+ return s+'</svg>'}
+const chordCard=n=>`<button class="ch" data-ch="${n}"><h3>${n}</h3>${diagram(n)}<small>${CH[n].n}</small></button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;strum(b.dataset.ch);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),500)});
+
+/* ---------- nav ---------- */
+function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);if(v==='learn')closeLesson()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+/* ---------- learn ---------- */
+let done=store.get('done',[]);
+function renderLearn(){const n=done.length;$('#pbar').style.width=(n/L.length*100)+'%';$('#ptxt').textContent=`${n} of ${L.length} lessons`;
+ const next=L.findIndex((_,i)=>!done.includes(i));
+ if(next<0){$('#heroT').textContent='Path complete!';$('#heroS').textContent='Keep doing one-minute changes and learn songs you love.';$('#heroB').textContent='Review lesson 1';$('#heroB').onclick=()=>openLesson(0)}
+ else{$('#heroT').textContent=`Lesson ${next+1}: ${L[next].t}`;$('#heroS').textContent=L[next].s;$('#heroB').textContent=n?'Continue':'Start lesson';$('#heroB').onclick=()=>openLesson(next)}
+ $('#lessons').innerHTML=L.map((l,i)=>`<button class="les card ${done.includes(i)?'done':''}" data-l="${i}"><span class="num">${done.includes(i)?'✓':i+1}</span><div><b>${l.t}</b><span>${l.s}</span></div><span aria-hidden="true">›</span></button>`).join('')}
+$('#lessons').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)openLesson(+b.dataset.l)});
+function openLesson(i){const l=L[i],isD=done.includes(i);
+ $('#learnDet').innerHTML=`<button id="back">‹ All lessons</button><div class="det"><p class="sub" style="margin:12px 0 0">Lesson ${i+1} of ${L.length}</p><h2>${l.t}</h2><p class="sub">${l.s}</p>
+ ${l.chords?`<div class="grid" style="margin-bottom:8px">${l.chords.map(chordCard).join('')}</div>`:''}
+ <ol>${l.steps.map(s=>`<li>${s}</li>`).join('')}</ol>${l.tip?`<div class="tip">${l.tip}</div>`:''}
+ <div class="chips">${l.go?`<button data-go="${l.go}">Open ${l.go==='train'?'Practice':l.go==='tune'?'Tuner':'Chords'}</button>`:''}${l.pats?l.pats.map(p=>`<button data-pat="${p}">${PATS[p].n} pattern</button>`).join(''):''}</div>
+ <div class="row" style="margin-top:14px"><button class="pri" id="doneB">${isD?'Completed ✓':'Mark complete'}</button>${i<L.length-1?`<button id="nextB">Next lesson ›</button>`:''}</div></div>`;
+ $('#learnList').hidden=true;$('#learnDet').hidden=false;scrollTo(0,0);
+ $('#back').onclick=closeLesson;
+ $('#doneB').onclick=()=>{if(!done.includes(i)){done.push(i);store.set('done',done);renderLearn()}$('#doneB').textContent='Completed ✓'};
+ if($('#nextB'))$('#nextB').onclick=()=>openLesson(i+1);
+ $('#learnDet').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+ $('#learnDet').querySelectorAll('[data-pat]').forEach(b=>b.onclick=()=>{selPat(+b.dataset.pat);show('train')});
+}
+function closeLesson(){$('#learnList').hidden=false;$('#learnDet').hidden=true}
+renderLearn();
+
+/* ---------- chords ---------- */
+let lvl=0;const LV=['All','Starter','Next','Extra'];
+function renderChords(){$('#chFilter').innerHTML=LV.map((n,i)=>`<button class="${i===lvl?'on':''}" data-lv="${i}">${n}</button>`).join('');$('#chGrid').innerHTML=Object.keys(CH).filter(k=>!lvl||CH[k].lv===lvl).map(chordCard).join('')}
+$('#chFilter').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b){lvl=+b.dataset.lv;renderChords()}});
+renderChords();
+
+/* ---------- one-minute changes ---------- */
+const opts=Object.keys(CH).map(k=>`<option>${k}</option>`).join('');$('#cA').innerHTML=opts;$('#cB').innerHTML=opts;
+$('#cA').value=store.get('cA','Em');$('#cB').value=store.get('cB','Am');
+let best=store.get('best',{}),om=null,omN=0,omEnd=0;
+const key=()=>[$('#cA').value,$('#cB').value].sort().join('-');
+const showBest=()=>{const b=best[key()];$('#omInfo').textContent=b?`Best for ${$('#cA').value} ⇄ ${$('#cB').value}: ${b} changes`:'No score yet for this pair'};
+['#cA','#cB'].forEach(s=>$(s).onchange=()=>{store.set('cA',$('#cA').value);store.set('cB',$('#cB').value);showBest()});showBest();
+$('#omBtn').onclick=()=>{ctx();if(!om){omN=0;omEnd=Date.now()+60000;$('#omBtn').textContent='Tap on each change · 0';om=setInterval(()=>{const left=Math.max(0,Math.ceil((omEnd-Date.now())/1000));$('#omTime').textContent=left;if(!left){clearInterval(om);om=null;click(ctx().currentTime,true);const k=key(),prev=best[k]||0;if(omN>prev){best[k]=omN;store.set('best',best)}$('#omInfo').textContent=`${omN} changes${omN>prev&&prev?' — new best!':''}`;$('#omBtn').textContent='Start again';setTimeout(showBest,4000)}},200)}else{omN++;$('#omBtn').textContent='Tap on each change · '+omN}};
+
+/* ---------- strum patterns ---------- */
+let pat=0,pTimer=null;
+function selPat(i){pat=i;$('#patSel').innerHTML=PATS.map((p,k)=>`<button class="${k===i?'on':''}" data-p="${k}">${p.n}</button>`).join('');const p=PATS[i].p;const cnt=p.length===6?['1','&','2','&','3','&']:['1','&','2','&','3','&','4','&'];$('#patGrid').style.gridTemplateColumns=`repeat(${p.length},1fr)`;$('#patGrid').innerHTML=[...p].map((c,k)=>`<div class="${c==='-'?'rest':''}">${c==='D'?'↓':c==='U'?'↑':'·'}<small>${cnt[k]}</small></div>`).join('');$('#patNote').textContent=PATS[i].t;if(pTimer)stopPat(),startPat()}
+$('#patSel').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)selPat(+b.dataset.p)});
+$('#patBpm').oninput=e=>{$('#patBpmV').textContent=e.target.value};
+function startPat(){const c=ctx();let step=0,next=c.currentTime+.1;const p=PATS[pat].p,ch=$('#cA').value||'G';
+ pTimer=setInterval(()=>{const sp=60/+$('#patBpm').value/2;while(next<c.currentTime+.12){const s=step%p.length,t=next-c.currentTime;if(s%2===0)click(next,s===0);if(p[s]!=='-')strum(ch,p[s]==='U',t);const k=s;setTimeout(()=>{$('#patGrid').querySelectorAll('div').forEach((d,j)=>d.classList.toggle('now',j===k))},Math.max(0,t*1000));next+=sp;step++}},25);$('#patGo').textContent='Stop'}
+function stopPat(){clearInterval(pTimer);pTimer=null;$('#patGo').textContent='Play along';$('#patGrid').querySelectorAll('div').forEach(d=>d.classList.remove('now'))}
+$('#patGo').onclick=()=>pTimer?stopPat():startPat();selPat(0);
+
+/* ---------- tuner ---------- */
+let loopT=null,curS=-1;
+$('#strs').innerHTML=SNAME.map((n,i)=>`<button class="str" data-s="${i}"><b>${n}</b><small>${6-i}</small></button>`).join('');
+$('#strs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;clearInterval(loopT);document.querySelectorAll('.str').forEach(x=>x.classList.remove('on'));if(curS===i){curS=-1;return}curS=i;b.classList.add('on');pluck(OPEN[i],0,.8);loopT=setInterval(()=>pluck(OPEN[i],0,.8),2000)});
+const NOTES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];let mic=null;
+function acf(buf,sr){let rms=0;for(const v of buf)rms+=v*v;if(Math.sqrt(rms/buf.length)<.012)return-1;const n=buf.length,c=new Float32Array(n);for(let l=0;l<n;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s}let d=0;while(d<n-1&&c[d]>c[d+1])d++;let mx=-1,mp=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];mp=i}if(mp<1||mp>=n-1)return-1;const a=(c[mp-1]+c[mp+1]-2*c[mp])/2,b=(c[mp+1]-c[mp-1])/2;return sr/(a?mp-b/(2*a):mp)}
+$('#micBtn').onclick=async()=>{if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;$('#micBtn').textContent='Use microphone';$('#tnRead').textContent='Not listening';return}
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});const c=ctx(),src=c.createMediaStreamSource(mic),an=c.createAnalyser();an.fftSize=4096;src.connect(an);const buf=new Float32Array(an.fftSize);$('#micBtn').textContent='Stop';$('#micMsg').textContent='Pluck one string at a time and let it ring.';
+  const loop=()=>{if(!mic)return;an.getFloatTimeDomainData(buf);const hz=acf(buf,c.sampleRate);if(hz>60&&hz<1000){const m=12*Math.log2(hz/440)+69,r=Math.round(m),cents=Math.round((m-r)*100);$('#tnRead').textContent=`${NOTES[r%12]}${Math.floor(r/12)-1} · ${cents>0?'+':''}${cents} cents`;const nd=$('#needle');nd.style.left=`calc(${50+cents}% - 3px)`;nd.classList.toggle('ok',Math.abs(cents)<6)}requestAnimationFrame(loop)};loop()}
+ catch(e){mic=null;$('#micMsg').textContent='The microphone isn\'t available here — it\'s blocked inside this viewer. Use the reference tones above, or run Fretwise from its own web address to use the mic.'}};
+
+/* ---------- metronome ---------- */
+let mT=null,beat=0,mNext=0,taps=[];
+const setBpm=v=>{v=Math.max(40,Math.min(200,Math.round(v)));$('#mRange').value=v;$('#mBpm').textContent=v};
+const dots=()=>{$('#mDots').innerHTML='<i></i>'.repeat(+$('#mSig').value)};dots();
+$('#mSig').onchange=dots;$('#mRange').oninput=e=>setBpm(+e.target.value);$('#mMinus').onclick=()=>setBpm(+$('#mRange').value-5);$('#mPlus').onclick=()=>setBpm(+$('#mRange').value+5);
+$('#mTap').onclick=()=>{const n=performance.now();taps=taps.filter(t=>n-t<3000);taps.push(n);if(taps.length>1)setBpm(60000/((taps.at(-1)-taps[0])/(taps.length-1)))};
+$('#mGo').onclick=()=>{if(mT){clearInterval(mT);mT=null;$('#mGo').textContent='Start';return}const c=ctx();beat=0;mNext=c.currentTime+.1;$('#mGo').textContent='Stop';
+ mT=setInterval(()=>{while(mNext<c.currentTime+.12){const sig=+$('#mSig').value,b=beat%sig;click(mNext,b===0);setTimeout(()=>{$('#mDots').querySelectorAll('i').forEach((d,j)=>{d.classList.toggle('hit',j===b);d.classList.toggle('one',j===0)})},Math.max(0,(mNext-c.currentTime)*1000));mNext+=60/+$('#mRange').value;beat++}},25)};
+
+/* ---------- install when self-hosted ---------- */
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
