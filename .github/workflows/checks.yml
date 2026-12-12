@@ -1,0 +1,34 @@
+# Runs .github/checks.sh on every PR into main: scripts parse, lesson and chord
+# data hang together, every cached file exists, the cache version was bumped,
+# nothing loads from other sites, and no recordings are committed.
+#
+# To make a red ✗ block merging, add a branch-protection rule on main that
+# requires the "Checks" status (repo → Settings → Branches).
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # checkout leaves no origin/main, so fetch the base for the version-bump check.
+      - name: Fetch base branch
+        run: git fetch --quiet --depth=1 origin "${{ github.base_ref }}"
+
+      - name: Checks
+        run: bash .github/checks.sh
+        env:
+          BASE_REF: FETCH_HEAD
